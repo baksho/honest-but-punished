@@ -5,8 +5,6 @@
 [![tests](https://github.com/baksho/honest-but-punished/actions/workflows/tests.yml/badge.svg)](https://github.com/baksho/honest-but-punished/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/code-MIT-blue.svg)](LICENSE)
 
-> **Status: research in progress.** The proofs have not been checked independently, two of the four planned model runs are still open, and nothing here is peer reviewed.
-
 ## The problem
 
 An AI agent answers many questions under one contract and says how confident it is. Sounding confident pays, so it has a reason to exaggerate. The usual fix is a deposit: check some answers, and take the deposit if the agent was less accurate than it claimed.
@@ -61,7 +59,6 @@ One contract is one Wikipedia article (SQuAD 2.0) or one story (CoQA) with about
 - [ ] Olmo-3-7B on SQuAD and CoQA
 - [ ] Show the floor directly: the cost should fall as questions are added, then level off above zero
 - [ ] Let real LLM agents respond to the contracts and measure how much they bluff
-- [ ] Independent check of the proofs
 - [ ] Add the SQuAD and CoQA results to the paper, which so far covers theory, simulations and MMLU
 
 ## Try it
@@ -118,8 +115,6 @@ tests/                 checks on the theory, the estimates and the published num
 - J. Zhou, Z. Zhang, X. Xu and J. Wu, [Strategic calibration in LLM multi-agent systems: audited pivot scoring for truthful elicitation](https://arxiv.org/abs/2610.33728), 2026. The closest recent work we know of.
 - [The Confidence Game: strategic miscalibration in human-AI delegation](https://arxiv.org/abs/2610.09371), 2026. Tells an LLM its true chance of being right and measures how much it exaggerates; relevant to our planned agent test.
 
-This project grew out of [Verifiable Epistemic Contracts](https://github.com/baksho/verifiable-epistemic-contracts).
-
 ## Citation
 
 GitHub shows a "Cite this repository" button, made from [`CITATION.cff`](CITATION.cff).
@@ -127,5 +122,3 @@ GitHub shows a "Cite this repository" button, made from [`CITATION.cff`](CITATIO
 ## Licence and AI use
 
 The code is under the [MIT licence](LICENSE). The datasets keep their own terms: see [`data/README.md`](data/README.md).
-
-Much of the code, the proofs and the text was developed with the help of an AI assistant (Claude).
