@@ -1,0 +1,408 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,enumitem,graphicx,microtype}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{assumption}{Assumption}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\as}{\alpha^{*}}
+\newcommand{\ts}{t^{*}}
+\newcommand{\Jall}{J_{\mathrm{all}}}
+\newcommand{\Jmon}{J_{\mathrm{mon}}}
+\DeclareMathOperator{\Bin}{Bin}
+\DeclareMathOperator{\Beta}{Beta}
+\title{The Calibration Floor:\\ Contracts for Agents That Do Not Know They Are Miscalibrated}
+\author{Working note (draft, not peer reviewed)}
+\date{24 December 2026}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+An agent signs one contract covering many claims and states a confidence for each. It gains from sounding confident, it can lose at most a fixed stake, and its confidences share an error it cannot see. We show that any truthful contract must punish honest agents at a rate bounded below by a floor that no number of audits removes. The floor is set by the density of the shared error at one point and does not depend on the agent's accuracy. For log-concave errors a threshold test attains it. With $k$ audits an explicit contract is exactly truthful and exceeds the floor by $O(1/k)$, independently of the number of claims. If reports are capped, the contract needs no larger stake than the best per-claim contract under a simple condition, and can then cost honest agents less on average. When the error distribution must be learned from past honest contracts, we give a finite-sample certificate that bounds the gain from inflating, assuming only a log-concave tail. We also treat skewed, heavy-tailed and bounded errors, and agents with wrong beliefs about their own calibration. In nine open language models the shared error is above noise but small: it raises the required stake noticeably only when wrongful slashing must stay near $1\%$.
+\end{abstract}
+
+\section{Model}
+\label{sec:model}
+A contract covers $m$ claims. The agent's \emph{type} is its mean internal confidence $p\in[p_0,p_1]$, with $L=p_1-p_0$. A shared error $Z$ with density $h$ and distribution function $H$ is drawn once per contract, independently of $p$, and is not observed by the agent. Given $(p,Z)$, every audited claim is correct with probability
+\[
+\mu=p-Z ,
+\]
+independently across audited claims. Positive $Z$ means overconfidence. The agent reports $r\in[p_0,p_1]$. The auditor checks $k$ claims, sees $r$ and the number correct $J\sim\Bin(k,\mu)$, and takes a fraction $g(r,J)\in[0,1]$ of the stake. We write $k=\infty$ when the auditor sees $\mu$ itself.
+
+The agent gains $\beta$ per claim and unit of reported confidence and stakes $s$ per claim. With $\rho=\beta/s$, its utility per claim in units of $s$ is
+\[
+U(r\mid p)=\rho\, r-A(r\mid p),\qquad A(r\mid p)=\E\bigl[g(r,J)\mid p\bigr].
+\]
+The contract is \emph{truthful} if $U(r\mid p)\le U(p\mid p)$ for all $r,p$. The \emph{honest slash rate} is $\alpha(p)=A(p\mid p)$.
+
+\begin{assumption}\label{as:base}
+$h$ is bounded, and its support lies in $[p_1-1,\;p_0]$, so that $\mu\in[0,1]$. The agent knows $h$ and is risk neutral.
+\end{assumption}
+
+Two classes of contract are considered. In class $\mathrm{all}$, $g$ is any measurable function into $[0,1]$; here we also require $h$ to be absolutely continuous on $\R$ with $\int|h'|<\infty$. In class $\mathrm{mon}$, $g(r,j)$ is nonincreasing in $j$: more correct answers never increase the penalty.
+
+\paragraph{The profile $J$.} Let $t_a=H^{-1}(1-a)$. Define on $[0,1]$
+\[
+\Jall(a)=\sup\Bigl\{-\!\int\!\varphi h' \;:\; 0\le\varphi\le1,\ \int\!\varphi h=a\Bigr\},
+\]
+and let $\Jmon$ be the least concave majorant of the function equal to $0$ at $a=0$ and to $h(t_a)$ for $a\in(0,1]$.
+
+$\Jall$ is concave and nonnegative, being the value of a linear program feasible at $\varphi\equiv a$. It satisfies $\Jall(0)=0$, and it is continuous at $0$ because
+$\Jall(a)\le c\,a+\int_{\{-h'>ch\}}(-h')$ for every $c>0$ and the last integral vanishes as $c\to\infty$.
+
+\begin{lemma}\label{lem:logconcave}
+If $h$ is log-concave and absolutely continuous on $\R$, then $\Jall(a)=\Jmon(a)=h(t_a)$.
+\end{lemma}
+\begin{proof}
+$-h'/h$ is nondecreasing, so by the Neyman--Pearson argument $-\int\varphi h'=\int\varphi\,(-h'/h)\,h$ is maximised, for given $\int\varphi h=a$, by $\varphi=\ind\{d>t_a\}$, with value $-\int_{t_a}^\infty h'=h(t_a)$. Moreover $\frac{d}{da}h(t_a)=-h'(t_a)/h(t_a)$ is nonincreasing in $a$, so $h(t_a)$ is already concave.
+\end{proof}
+
+For a class $C$ with profile $J=J_C$, define the \emph{calibration floor}
+\[
+\as_C=\inf\{a\in[0,1]: J_C(a)\ge\rho\},
+\]
+when $\max J_C\ge\rho$. In the log-concave case this reads $\as=1-H(\ts)$, where $\ts$ is the larger root of
+\begin{equation}\label{eq:root}
+h(\ts)=\rho .
+\end{equation}
+
+\section{No contract beats the floor}
+\begin{lemma}[Shift inequality]\label{lem:shift}
+Let $\varphi:\R\to[0,1]$ be measurable (class $\mathrm{all}$) or nondecreasing (class $\mathrm{mon}$), and let $b(u)=\int\varphi(d)\,h(d-u)\,dd$. Then $b$ is absolutely continuous and $b'(u)\le J(b(u))$ for almost every $u$.
+\end{lemma}
+\begin{proof}
+\emph{Class $\mathrm{all}$.} $b'(u)=-\int\varphi(d)h'(d-u)\,dd=-\int\varphi_u h'$ with $\varphi_u(d)=\varphi(d+u)$. Since $\int\varphi_u h=b(u)$, the definition of $\Jall$ gives the claim.
+
+\emph{Class $\mathrm{mon}$.} Up to a null set, $\varphi(d)=c+\int\ind\{d>t\}\,d\nu(t)$ with $c\ge0$ and $\nu\ge0$ of total mass at most $1-c$. Then $b(u)=c+\int(1-H(t-u))\,d\nu(t)$, which is Lipschitz because $h$ is bounded, and
+\[
+b'(u)=\int h(t-u)\,d\nu(t)\le\int \Jmon\bigl(1-H(t-u)\bigr)\,d\nu(t)\le \Jmon(b(u)).
+\]
+The last step is Jensen's inequality for the concave function $\Jmon$, placing mass $c$ at the point $1$ and the remaining mass $1-c-\nu(\R)$ at the point $0$, where $\Jmon\ge0$.
+\end{proof}
+
+\begin{theorem}[Lower bound, every $k$]\label{thm:lower}
+Let $g$ be a truthful contract in class $C$, for any $k\in\{1,2,\dots\}\cup\{\infty\}$. Then for every $p\in[p_0,p_1]$
+\[
+\alpha(p)\;\ge\;w(p-p_0),\qquad w'=\rho-J(w),\quad w(0)=0 .
+\]
+If $\max J\ge\rho$ and $\as>0$, then with $\kappa>0$ the left derivative of $J$ at $\as$,
+\begin{equation}\label{eq:lower}
+\alpha(p)\;\ge\;\as\bigl(1-e^{-\kappa(p-p_0)}\bigr).
+\end{equation}
+If $\max J<\rho$, then $\alpha(p)\ge(\rho-\max J)(p-p_0)$.
+\end{theorem}
+\begin{proof}
+If $J$ is discontinuous at $0$ with $J(0^+)\ge\rho$ then $\as=0$ and we set $w\equiv0$; there is nothing to prove. If $0<J(0^+)<\rho$, replace $J$ below by its right-continuous version, which only weakens the bound at $w=0$ and leaves $w$ unchanged for positive arguments; the modulus used in Step 2 is then taken for $J-J(0^+)$. We write the proof for $J(0^+)=0$.
+
+\emph{Step 1: every audit is a channel from the gap.} Fix a report $r$ and put $\varphi_r(d)=\E[g(r,\Bin(k,r-d))]$, or $g(r,r-d)$ when $k=\infty$. This is a function of the gap $d=r-\mu$ only, and it is nondecreasing in $d$ if $g$ is nonincreasing in $j$. (Outside $r-d\in[0,1]$ extend it monotonically; those values are never used.) If type $p$ reports $r=p+x$, the gap equals $r-(p-Z)=Z+x$. Hence with $b_r(u)=\int\varphi_r(d)h(d-u)\,dd$,
+\[
+A(p+x\mid p)=b_{p+x}(x),\qquad \alpha(p+x)=b_{p+x}(0).
+\]
+Truthfulness of type $r-x$ towards report $r$ reads
+\begin{equation}\label{eq:ic}
+b_r(x)\ge\alpha(r-x)+\rho x .
+\end{equation}
+
+\emph{Step 2: one step.} Let $J^\uparrow(a)=\max_{a'\le a}J(a')$. It is concave, nondecreasing, zero at $0$, hence subadditive, and it equals $J$ up to the first maximiser of $J$. Put $M=\max J$. By Lemma~\ref{lem:shift}, $b_r(u)\le b_r(0)+uM$, so for $0\le u\le x$
+\[
+J(b_r(u))\le J^\uparrow(b_r(0)+xM)\le J^\uparrow(\alpha(r))+J^\uparrow(xM).
+\]
+Integrating over $[0,x]$ and using \eqref{eq:ic}, with $\varepsilon_x=J^\uparrow(xM)\to0$ and $G_x(a)=a+xJ^\uparrow(a)$,
+\begin{equation}\label{eq:step}
+G_x(\alpha(r))\;\ge\;\alpha(r-x)+(\rho-\varepsilon_x)x .
+\end{equation}
+
+\emph{Step 3: iterate.} Let $x=(p-p_0)/n$, $a_j=\alpha(p_0+jx)$, $e_0=0$ and $G_x(e_j)=e_{j-1}+(\rho-\varepsilon_x)x$. Since $G_x$ is strictly increasing and $a_0\ge0$, \eqref{eq:step} gives $a_j\ge e_j$ by induction. Let $w$ solve $w'=\rho-J^\uparrow(w)$, $w(0)=0$. The right-hand side is continuous and nonincreasing in $w$, so the solution is unique; it is nondecreasing with $w'\le\rho$. With $w_j=w(jx)$, monotonicity and subadditivity give $G_x(w_j)=w_{j-1}+\rho x+\delta_j$ with $|\delta_j|\le xJ^\uparrow(\rho x)$. As $G_x$ has slope at least $1$,
+\[
+|e_j-w_j|\le|e_{j-1}-w_{j-1}|+x\bigl(\varepsilon_x+J^\uparrow(\rho x)\bigr),
+\]
+so $|e_n-w(p-p_0)|\le(p-p_0)\bigl(\varepsilon_x+J^\uparrow(\rho x)\bigr)\to0$ as $n\to\infty$. Hence $\alpha(p)\ge w(p-p_0)$. Before $w$ reaches $\as$ we have $J^\uparrow=J$, so this is the $w$ of the statement.
+
+\emph{Step 4: explicit form.} $J$ is concave with $J(\as)=\rho$ and $J<\rho$ on $[0,\as)$, so $\kappa>0$ and $J(w)\le\rho-\kappa(\as-w)$ for $w\le\as$. Then $(\as-w)'\le-\kappa(\as-w)$, which is \eqref{eq:lower}. If $\max J<\rho$, then $w'\ge\rho-\max J$.
+\end{proof}
+
+\begin{remark}
+The number of audits $k$, the number of claims $m$ and the agent's accuracy do not appear in $\as$. The type $p$ enters only through the boundary layer $e^{-\kappa(p-p_0)}$: the least confident type cannot be mistaken for an inflating one. For Gaussian $Z$ with standard deviation $\sigma$ (up to truncation) and $\rho\sigma\sqrt{2\pi}<1$,
+\[
+\ts=\sigma\sqrt{2\ln\frac{1}{\rho\sigma\sqrt{2\pi}}},\qquad \as=1-\Phi(\ts/\sigma),\qquad \kappa=\ts/\sigma^2 .
+\]
+\end{remark}
+
+\begin{remark}[When the floor is zero]\label{rem:zero}
+In class $\mathrm{mon}$, $\as=0$ exactly when $\Jmon(0^+)\ge\rho$. For unimodal $h$ this means that the density does not fall below $\rho$ before the upper end of its support. A uniform error on $[-c,c]$ with $1/(2c)\ge\rho$ is an example: slashing only when the gap exceeds $c$ never hurts an honest agent. The floor is therefore caused by the upper \emph{tail} of overconfidence, not by its variance alone.
+\end{remark}
+
+\section{Contracts that attain the floor}
+\begin{theorem}[Unlimited audits, any unimodal error]\label{thm:upper}
+Let $k=\infty$ and let $h$ be continuous where positive and unimodal, with $\max\Jmon\ge\rho$ and $\as=\as_{\mathrm{mon}}>0$. There are thresholds $t_1\geq t_2$ at or above the mode and weights $\theta_1,\theta_2\ge0$ with $\theta_1+\theta_2\le1$, $\sum\theta_ih(t_i)=\rho$ and $\sum\theta_i(1-H(t_i))=\as$, such that
+\[
+g(r,\mu)=\sum_i\theta_i\ind\{r-\mu>t_i\}
+\]
+has honest slash rate $\as$ for every type. It is truthful if and only if
+\begin{equation}\label{eq:global}
+\int_0^x\Bigl(\sum_i\theta_ih(t_i-u)-\rho\Bigr)du\ \ge 0\qquad\text{for all }x\in(0,L].
+\end{equation}
+When one threshold suffices, \eqref{eq:global} need only be checked at $x=L$. If $h$ is log-concave, one threshold with $\theta=1$ suffices, $\ts$ is given by \eqref{eq:root}, and the contract is optimal in class $\mathrm{all}$ up to the boundary layer in \eqref{eq:lower}.
+\end{theorem}
+\begin{proof}
+A concave majorant touches the original function at the ends of each linear piece, so $(\as,\rho)$ is a convex combination of at most two points of the graph of $a\mapsto h(t_a)$, possibly including the origin, which corresponds to never slashing. Because $\as$ is the first point where $\Jmon$ reaches $\rho$, these points lie where $h(t_a)$ is not past its maximum, that is, $t_i$ is at or above the mode.
+
+Type $p$ reporting $p+x$ has $U(p\mid p)-U(p+x\mid p)=\int_0^x(\sum_i\theta_ih(t_i-u)-\rho)\,du$. For $x<0$ this equals $\int_0^{|x|}(\rho-\sum_i\theta_ih(t_i+v))\,dv\ge0$ because $h$ is nonincreasing above the mode. So downward deviations never pay, and upward ones do not pay exactly under \eqref{eq:global}. With one threshold, $\theta h(t-u)-\rho$ is first nonnegative and then nonpositive in $u$, so the integral rises and then falls and its minimum over $[0,L]$ is at an endpoint.
+\end{proof}
+
+\begin{remark}[Heavy tails need partial slashing]
+For Student-$t$ errors $h(t_a)$ is convex near $a=0$, so the majorant has a linear piece starting at the origin. The optimal monotone contract then takes a \emph{fraction} $\theta<1$ of the stake at a \emph{lower} threshold. A full slash far out in the tail is wasteful there, because an extreme gap says little about inflation.
+\end{remark}
+
+\subsection{Finitely many audits}
+Let $V$ be uniform on $(-\frac1{2k},\frac1{2k})$, independent of everything, and let $S=J/k+V$ be the smoothed audited accuracy. For an honest-accuracy type $q$ write $F_q$ and $f_q$ for the distribution function and density of $S$. On the cell $\bigl(\frac{j-1/2}{k},\frac{j+1/2}{k}\bigr)$,
+\begin{equation}\label{eq:beta}
+f_q=k\int\binom kj\mu^j(1-\mu)^{k-j}h(q-\mu)\,d\mu=\frac{k}{k+1}\,\E\bigl[h(q-B_j)\bigr],\qquad B_j\sim\Beta(j+1,k-j+1).
+\end{equation}
+
+\begin{theorem}[Exact truthfulness with $k$ audits]\label{thm:finite}
+Let $h$ be log-concave with $\ts$ from \eqref{eq:root}, twice continuously differentiable near $\ts$ with $h'(\ts)<0$, and suppose $[p_0-\ts,p_1-\ts]\subset(0,1)$ and that \eqref{eq:global} holds strictly for $x\in(0,L]$. Let $\tau$ solve
+\begin{equation}\label{eq:ode}
+\tau'(r)=\frac{\rho}{f_r(\tau(r))},\qquad \tau(p_0)=p_0-\ts ,
+\end{equation}
+and take the whole stake if and only if $S<\tau(r)$. There are $k_0$ and $C$, depending only on $h,\rho,p_0,p_1$, such that for all $k\ge k_0$ this contract is exactly truthful and
+\[
+\bigl|\alpha(p)-\as\bigr|\le \frac Ck\qquad\text{for all }p .
+\]
+Neither $k_0$ nor $C$ depends on $m$.
+\end{theorem}
+\begin{proof}
+\emph{(i) Approximation.} Let $I=[\ts-2\delta,\ts+2\delta]$ be an interval on which $h$ is $C^2$. Take $\tau$ in cell $j$ and $q-\tau\in[\ts-\delta,\ts+\delta]$. The Beta variable has mean $\frac{j+1}{k+2}$, within $\frac{3}{2k}$ of $\tau$, and variance at most $\frac1{4k}$, and it leaves the $\delta$-neighbourhood of $\tau$ with probability $O(e^{-ck})$. A second-order Taylor expansion of $h(q-\cdot)$ at $\tau$ in \eqref{eq:beta} gives $|f_q(\tau)-h(q-\tau)|\le C_1/k$, uniformly. Similarly,
+\[
+F_q(\tau)-\Prob(q-Z<\tau)=\int h(q-\mu)\bigl[\Prob(S<\tau\mid\mu)-\ind\{\mu<\tau\}\bigr]d\mu .
+\]
+Expand $h(q-\mu)$ around $\mu=\tau$. We have $\int_0^1\Prob(\Bin(k,\mu)\le j)\,d\mu=\frac{j+1}{k+1}$, so the zeroth-order term is $O(1/k)$. The first- and second-order terms are bounded by $\int|\mu-\tau|\,|\cdot|\,d\mu=O(1/k)$, since the bracket is at most $2e^{-2k(|\mu-\tau|-1/k)_+^2}$ by Hoeffding's inequality. Hence $|F_q(\tau)-(1-H(q-\tau))|\le C_2/k$ on the same range. For all other $(q,\tau)$ the difference is still $O(k^{-1/2})$, because $h$ is bounded.
+
+\emph{(ii) The solution stays near the floor.} Put $t(r)=r-\tau(r)$, so $t'=1-\rho/f_r(\tau)$ and $t(p_0)=\ts$. The right side of \eqref{eq:ode} is positive, continuous in $r$ and piecewise constant in $\tau$; since $\tau$ is strictly increasing it crosses each cell boundary once, so the solution exists and is unique. As $h'(\ts)<0$, there is $C_3$ such that $h(\ts-C_3/k)\ge\rho+C_1/k$ and $h(\ts+C_3/k)\le\rho-C_1/k$ for large $k$. By (i), $t'\ge0$ at the lower of these points and $t'\le0$ at the upper one, so $|t(r)-\ts|\le C_3/k$ for all $r$. Combined with the bound on $F_q$, $\alpha(p)=F_p(\tau(p))=\as+O(1/k)$.
+
+\emph{(iii) Marginal incentives.} $\tau$ is absolutely continuous, so for almost every $r$
+\begin{equation}\label{eq:marg}
+\frac{\partial}{\partial r}U(r\mid p)=\rho-f_p(\tau(r))\tau'(r)=\rho\Bigl(1-\frac{f_p(\tau(r))}{f_r(\tau(r))}\Bigr).
+\end{equation}
+Fix $\tau=\tau(r)$. By \eqref{eq:beta}, $q\mapsto f_q(\tau)$ is a convolution of two log-concave functions, hence log-concave (Pr\'ekopa) and unimodal. Let $q'=\tau+\ts-\delta$. By (i) and (ii), $f_{q'}(\tau)=h(\ts-\delta)+O(1/k)$ exceeds $f_r(\tau)=\rho+O(1/k)$ for large $k$, while $q'<r$. Hence $f_q(\tau)\le f_r(\tau)$ for $q\ge r$, and $f_q(\tau)\ge f_r(\tau)$ for $q'\le q\le r$. By \eqref{eq:marg}, $U(\cdot\mid p)$ is nondecreasing on $r\le p$, and it is nonincreasing on $p\le r\le p+\delta/2$ for large $k$.
+
+\emph{(iv) Large inflation.} For $x=r-p\in[\delta/2,L]$, (i) and (ii) give
+\[
+U(p\mid p)-U(p+x\mid p)=\int_0^x\bigl(h(\ts-u)-\rho\bigr)du+O(k^{-1/2})
+\]
+uniformly. The integral is continuous and strictly positive on this compact range, so it is bounded away from $0$ and the difference is positive for large $k$.
+\end{proof}
+
+\begin{remark}[Unequal confidences]
+If confidences differ within a contract, auditing $k$ distinct claims chosen at random gives a count whose law is within $k(k-1)/(2m)$ in total variation of $\Bin(k,\mu)$. Theorem~\ref{thm:lower} is unaffected, since it already holds on the subfamily of equal confidences.
+\end{remark}
+
+\section{When overconfidence depends on confidence}
+\label{sec:dep}
+The assumption that $Z$ is independent of $p$ fails in the data of Section~\ref{sec:exp}. The linear case reduces to the one already solved.
+
+\begin{corollary}\label{cor:dep}
+Suppose accuracy is $\mu=a+\lambda p-E$ with known $a$ and $\lambda>0$, and $E$ is independent of $p$ with density $h_E$. Then Theorems~\ref{thm:lower}, \ref{thm:upper} and \ref{thm:finite} hold with $h$, $\rho$, $L$ replaced by $h_E$, $\rho/\lambda$, $\lambda L$. For Gaussian $E$ with standard deviation $\sigma_E$, the floor is that of Section~\ref{sec:model} with
+\[
+\sigma_{\mathrm{eff}}=\sigma_E/\lambda .
+\]
+\end{corollary}
+\begin{proof}
+Relabel types and reports as $\tilde p=a+\lambda p$ and $\tilde r=a+\lambda r$. Then $\mu=\tilde p-E$, and $\rho r=(\rho/\lambda)\tilde r+\text{const}$. This is the model of Section~\ref{sec:model} with gain ratio $\rho/\lambda$ on an interval of length $\lambda L$. For Gaussian $E$, the floor depends on $(\rho,\sigma)$ only through $\rho\sigma$, and $(\rho/\lambda)\sigma_E=\rho\,\sigma_{\mathrm{eff}}$.
+\end{proof}
+The quantity $\sigma_{\mathrm{eff}}$ does not change under any linear recalibration of contract-level confidence. It is what remains after the auditor has learned all it can about average overconfidence and its slope, so it is the right quantity to measure.
+
+\section{Comparison, wrong self-beliefs, and ordering}
+\begin{proposition}[Best per-claim contract]\label{prop:perclaim}
+Consider one claim whose type is its known success probability $p\in[p_0,\bar p]$, gain $\beta r$, and a penalty that may depend only on this claim's report and outcome. Any truthful contract costs an honest agent at least
+\[
+\beta(1-p)\ln\frac{1-p_0}{1-p}.
+\]
+\end{proposition}
+\begin{proof}
+Let $u(r,y)\le\beta r$ be the payoff and $G(p)=pu(p,1)+(1-p)u(p,0)$. Truthfulness makes $G$ convex with $u(p,1)=G(p)+(1-p)G'(p)$ almost everywhere. Hence $\bigl(\tfrac{G}{1-p}\bigr)'=\frac{(1-p)G'+G}{(1-p)^2}\le\frac{\beta p}{(1-p)^2}$. Integrate from $p_0$, using $G(p_0)\le\beta p_0$ and $\int\frac{q}{(1-q)^2}dq=\frac{1}{1-q}+\ln(1-q)$, to get $G(p)\le\beta p-\beta(1-p)\ln\frac{1-p_0}{1-p}$.
+\end{proof}
+The pooled contract costs $\beta\as/\rho$ per claim, which does not depend on $p$. The per-claim bound does, so judging claims one at a time charges agents for low accuracy even when they are perfectly calibrated.
+
+\begin{proposition}[Belief-proof contracts]\label{prop:belief}
+Let $k=\infty$, $|Z|\le c$ and $\rho L\le1$. A contract is truthful for \emph{every} belief the agent may hold about $Z$ on $[-c,c]$ only if for all $p$ and $|z|\le c$ the honest slash satisfies
+\[
+g(p,p-z)\ \ge\ \rho\min\{z+c,\;p-p_0\}.
+\]
+The contract $g(r,\mu)=\rho\,\bigl(r-\max\{p_0,\mu-c\}\bigr)_+$ attains this with equality and is truthful for every such belief.
+\end{proposition}
+\begin{proof}
+A point belief at $z$ makes $\mu=p-z$ certain. For fixed $\mu$, any types $p,p'$ with $|p-\mu|,|p'-\mu|\le c$ must not gain by imitating each other, so $g(p',\mu)-g(p,\mu)=\rho(p'-p)$. Taking $p'$ to be the smallest such type, $\max\{p_0,\mu-c\}$, and $g\ge0$ gives the bound. For the stated contract, $\rho r-g(r,\mu)=\rho\min\{r,\max(p_0,\mu-c)\}$ is constant in $r\ge\max\{p_0,\mu-c\}$ and smaller below, so truth is optimal for each $z$ and hence, by averaging, for each belief.
+\end{proof}
+With $p-p_0\ge2c$ the honest cost is $\beta(c+\E Z)$ per claim. This is the price of not trusting the agent's opinion of its own calibration. Truth is only weakly optimal here.
+
+\begin{proposition}[Confidence cannot be shuffled between claims]\label{prop:shuffle}
+Let $c_i$ be the internal confidences, $\E Z=\bar z$ known, and let $g_0$ be truthful in the mean at gain ratio $\rho/(1-\eta)$, $0<\eta<1$. The penalty $(1-\eta)g_0+\frac{\eta}{4}\cdot\frac1k\sum_{i\in\mathrm{audit}}(r_i-\bar z-y_i)^2$ makes $r_i=c_i$ for all $i$ the unique optimum.
+\end{proposition}
+\begin{proof}
+With $e_i=r_i-c_i$, the expected quadratic term is a constant plus $\frac{\eta}{4m}\sum_i\bigl(\E(e_i+Z-\bar z)^2\bigr)=\frac{\eta}{4m}\sum_ie_i^2+\text{const}$, uniquely minimised at $e=0$. The rest of the utility depends on $r$ only through its mean and is maximised at truth by assumption. The penalty stays in $[0,1]$ because $|r_i-\bar z-y_i|\le2$.
+\end{proof}
+
+\section{Small deposits}
+\label{sec:small}
+How large must the stake be? Reports are confined to $[p_0,p_1]$, so an agent can inflate by at most $L=p_1-p_0$. That cap is what keeps the stake small.
+
+\begin{corollary}[Smallest stake for a threshold contract]\label{cor:stake}
+Let $k=\infty$, let $h$ be unimodal and continuous where positive, and let $t$ be at or above the mode with $h(t)=\rho$. The contract that takes the stake when $r-\mu>t$ is truthful if and only if
+\begin{equation}\label{eq:cap}
+H(t)-H(t-L)\ \ge\ \rho L .
+\end{equation}
+If $h$ is symmetric about its mode $m$, then $L\le2(t-m)$ is sufficient, whatever the stake.
+\end{corollary}
+\begin{proof}
+The first claim is \eqref{eq:global} with one threshold, checked at $x=L$ as Theorem~\ref{thm:upper} allows. If $h$ is symmetric and $L\le2(t-m)$, then $h\ge h(t)=\rho$ on $[t-L,t]$, which gives \eqref{eq:cap}.
+\end{proof}
+
+The best per-claim contract of Proposition~\ref{prop:perclaim} is attained by charging $\beta\ln\frac{1-p_0}{1-r}$ for a wrong claim. Its largest penalty is $\beta\ell$ with $\ell=\ln\frac{1-p_0}{1-p_1}$. We compare the two contracts at that same stake.
+
+\begin{theorem}[Equal stakes]\label{thm:equal}
+Let the pooled contract have stake $s=\beta\ell$, so $\rho=1/\ell$, and let $t$ be as in Corollary~\ref{cor:stake} with honest slash rate $\alpha=1-H(t)$. It is truthful whenever
+\begin{equation}\label{eq:equal}
+\alpha+H(t-L)\ \le\ p_0 .
+\end{equation}
+It is then cheaper than every truthful per-claim contract for an honest agent of type $p$ whenever $\alpha\,\ell<(1-p)\ln\frac{1-p_0}{1-p}$. For the top type this reads $\alpha<1-p_1$.
+\end{theorem}
+\begin{proof}
+By the mean value theorem $\ell=L/(1-\xi)$ for some $\xi\in(p_0,p_1)$, so $\rho L=L/\ell=1-\xi<1-p_0$. Condition \eqref{eq:equal} says $H(t)-H(t-L)\ge1-p_0$, which implies \eqref{eq:cap}. The honest costs per claim are $s\alpha=\beta\alpha\ell$ and at least $\beta(1-p)\ln\frac{1-p_0}{1-p}$ by Proposition~\ref{prop:perclaim}.
+\end{proof}
+The comparison always fails for types close to $p_0$, where the per-claim cost tends to zero. The pooled contract is therefore cheaper on average over a population, not for every agent. Under the linear dependence of Corollary~\ref{cor:dep}, \eqref{eq:cap} becomes $H_E(t)-H_E(t-\lambda L)\ge\rho L$.
+
+\section{When the error distribution must be learned}
+\label{sec:learn}
+Now the auditor does not know $h$. It has the gaps $V_i=r_i-S_i$ between claimed confidence and audited accuracy from $N$ past contracts whose agents were honest. $V$ may include a constant bias and audit noise. Write $\bar F(v)=\Prob(V>v)$ for an honest agent. An agent that inflates by $d$ shifts its gap by exactly $d$, so against a threshold $t$ and stake $s$ it gains, in units of $\beta$ per claim,
+\begin{equation}\label{eq:gain}
+\Gamma(d)=d-\tfrac1\rho\,\bigl[\bar F(t-d)-\bar F(t)\bigr],\qquad 0\le d\le L .
+\end{equation}
+
+\begin{assumption}\label{as:learn}
+Honest gaps are independent and identically distributed across past and future contracts, with the same law for every type, and $\bar F$ is log-concave.
+\end{assumption}
+Every log-concave density has a log-concave $\bar F$, so skewed, Laplace, logistic and bounded uniform errors are covered. Student-$t$ errors are not.
+
+\begin{theorem}[Certificate]\label{thm:cert}
+Fix $t$ and $0=w_0<w_1<\dots<w_m$. Let $a=\bar F(t)$ and $A_j=\Prob(t-w_j<V\le t)$, and let $\underline a\le a$ and $0=\underline A_0\le\underline A_1\le\dots\le\underline A_m$ with $\underline A_j\le A_j$. For $d=(1-\theta)w_j+\theta w_{j+1}$ put
+\[
+\underline q(d)=(\underline a+\underline A_j)^{1-\theta}(\underline a+\underline A_{j+1})^{\theta}-\underline a,
+\]
+and $\underline q(d)=\underline A_m$ for $d\ge w_m$. If $\bar F$ is log-concave, then for every $d\in[0,L]$
+\[
+\Gamma(d)\ \le\ d-\underline q(d)/\rho .
+\]
+\end{theorem}
+\begin{proof}
+Let $d$ lie between $w_j$ and $w_{j+1}$. Log-concavity along $v=t-d$ gives $\bar F(t-d)\ge\bar F(t-w_j)^{1-\theta}\bar F(t-w_{j+1})^{\theta}=(a+A_j)^{1-\theta}(a+A_{j+1})^\theta$. Hence $\bar F(t-d)-\bar F(t)\ge X^{1-\theta}Y^\theta-a$ with $X=a+A_j$, $Y=a+A_{j+1}$. The right side is nondecreasing in $A_j$ and $A_{j+1}$. It is also nondecreasing in $a$, because its derivative is $X^{1-\theta}Y^{\theta}\bigl(\frac{1-\theta}X+\frac\theta Y\bigr)-1\ge0$ by the weighted inequality of arithmetic and geometric means. Replacing $a,A_j,A_{j+1}$ by their lower bounds therefore only lowers it, which gives $\underline q(d)$. For $d\ge w_m$ use that $\bar F$ is nonincreasing.
+\end{proof}
+
+\begin{corollary}[Learned contract]\label{cor:learned}
+Choose $t$, $w_1,\dots,w_m$ and $s$ from one part of the past contracts. On the remaining $n$, count the gaps above $t$ and in each $(t-w_j,t]$, and compute exact binomial (Clopper--Pearson) bounds: lower ones $\underline a,\underline A_1,\dots,\underline A_m$ and an upper one $\bar a$, each at level $\delta/(m+2)$. Use the pooled contract if $\max_{0\le d\le L}\{d-\underline q(d)/\rho\}\le\eta$ and the per-claim contract otherwise. Under Assumption~\ref{as:learn}, the probability that the pooled contract is used although some inflation gains more than $\eta$, or although the honest slash rate exceeds $\bar a$, is at most $\delta$.
+\end{corollary}
+\begin{proof}
+Given the first part, $t$ and the $w_j$ are fixed and each count is binomial. By the union bound all $m+2$ bounds hold with probability at least $1-\delta$; replacing $\underline A_j$ by $\max_{i\le j}\underline A_i$ keeps them valid because $A_j$ is nondecreasing in $j$. On that event Theorem~\ref{thm:cert} applies.
+\end{proof}
+
+\begin{remark}[Why allow a gain $\eta$]
+Asking for no gain at all forces $h(t)\ge\rho$ to be certified at one point. That is expensive: in our simulations with bell-shaped errors it cost more than the per-claim contract at $N=440$. With slack, let $t$ lie above the optimal threshold, so that $h(t)<\rho$. The best gain is about $\frac{(\rho-h(t))^2}{2\rho|h'(t)|}$, quadratic in the shortfall, so a small $\eta$ buys a large margin.
+\end{remark}
+
+\begin{remark}[What the guarantee leaves out]\label{rem:leaves}
+(i) It covers inflation only. A learned threshold may sit slightly low, and then a small \emph{understatement} can pay. (ii) The past agents must have been honest. If the reward does not depend on the report while data are collected, the quadratic score of Proposition~\ref{prop:shuffle} makes honesty the unique optimum within a contract. An agent whose own past sets its own future threshold still has a reason to distort it, so an agent's data should not be used for that same agent. (iii) If the law of the gap varies with $p$, the guarantee holds for an average over types and not for each one.
+\end{remark}
+
+\paragraph{Checks.} The end-point test \eqref{eq:cap} agreed with a full search over deviations in $20{,}000$ random cases from five error families, and \eqref{eq:equal} was sufficient in all $14{,}550$ random cases where it held. For Corollary~\ref{cor:learned} we simulated $3{,}000$ learned contracts per setting, with error standard deviation $0.10$, $L=0.25$, $\rho=1$, $\eta=0.01$, $\delta=0.05$, $m=3$ and one third of the data used for choosing. The gain bound was evaluated on a grid of $80$ values of $d$. The per-claim cost is set to $0.10$, its value in our document data.
+
+\begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccccccc}
+\toprule
+& \multicolumn{4}{c}{Honest cost, with fallback} & \multicolumn{4}{c}{Share of runs certified}\\
+Errors & $N=110$ & $200$ & $430$ & $1000$ & $110$ & $200$ & $430$ & $1000$\\
+\midrule
+Gaussian & .127 & .097 & .072 & .055 & .77 & .81 & .82 & .89\\
+Logistic & .118 & .093 & .077 & .072 & .72 & .69 & .64 & .56\\
+Laplace & .109 & .094 & .089 & .094 & .56 & .48 & .33 & .14\\
+Gumbel, right skew & .121 & .105 & .093 & .089 & .51 & .49 & .46 & .37\\
+Gumbel, left skew & .100 & .074 & .085 & .095 & .76 & .58 & .22 & .06\\
+Uniform & .158 & .112 & .070 & .055 & .88 & .92 & .82 & .64\\
+Student $t_3$ $*$ & .099 & .087 & .088 & .097 & .56 & .43 & .26 & .06\\
+Two-width mixture $*$ & .103 & .086 & .084 & .095 & .61 & .48 & .32 & .08\\
+\bottomrule
+\end{tabular}
+\end{center}
+Families marked $*$ violate Assumption~\ref{as:learn}. For the families that satisfy it, no certified contract allowed a gain above $\eta$. For the two that do not, at most $0.07\%$ of runs did, with a largest gain of $0.0115$. With bell-shaped errors the learned contract breaks even with the per-claim one near $N=200$ and saves about a quarter at $N=430$. For heavier tails the procedure often falls back, and the saving stays small. The threshold is chosen by a normal reference rule, so better rules may exist.
+
+\section{Numerical checks}
+\label{sec:num}
+We tried to break the bounds in eight error families (standard deviation near $0.08$, support $[-0.3,0.3]$, $\rho=0.5$, types in $[0.35,0.65]$). A linear program searched over \emph{all} contracts $g(r,j)$ for the smallest worst-case honest slash rate. A program with reports spaced $x$ apart obeys the recursion behind \eqref{eq:step}, computed from the exact Neyman--Pearson power curve. That discrete bound lies slightly below the floor and tends to it as $x\to0$.
+
+\begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
+\toprule
+Error family & Floor $\as_{\mathrm{all}}$ & Bound, $x=.005$ & Best contract, $k=200$ & Explicit contract, $k=1000$\\
+\midrule
+Gaussian & .0160 & .0147 & .0164 & .0171\\
+Logistic & .0216 & .0202 & .0206 & .0225\\
+Laplace & .0260 & .0244 & .0244 & not run\\
+Gumbel, right skew & .0272 & .0256 & .0258 & .0279\\
+Gumbel, left skew & .0061 & .0049 & .0091 & .0092\\
+Student $t_3$ & .0190 & .0174 & .0199 & .0264\\
+Two-component mixture & .0081 & .0068 & .0100 & .0104\\
+Uniform & .0000 & .0000 & .0078 & not run\\
+\bottomrule
+\end{tabular}
+\end{center}
+The bound held in every case. The last column is the largest honest slash rate over types for the contract of Theorem~\ref{thm:finite}. In that contract no misreport gained more than $6\times10^{-6}$ of the stake, which is the size of the integration error. For the log-concave families run, $k(\alpha-\as)$ stayed between $0.7$ and $3.5$ for $k$ from $20$ to $1000$. The $t_3$ row shows the cost of using a plain threshold with heavy tails: it levels off near $.025$, above the monotone floor of $.0200$.
+
+\section{How large is the shared error in open language models?}
+\label{sec:exp}
+\paragraph{Setup.} One contract is one of the 57 subjects of the MMLU test set~\cite{mmlu}, and confidence is the probability of the model's top answer among the four options. We ran Qwen2.5-0.5B-Instruct ourselves without examples in the prompt (100 questions per subject, 5{,}700 in total). For eight larger or older models we used the public per-question logs of the Open LLM Leaderboard (five examples in the prompt, 14{,}042 questions). Recorded correctness matched the official answer key on at least $99.7\%$ of questions. Confidence was recalibrated for each subject using the other 56.
+
+\paragraph{Estimator.} We regress subject accuracy on subject mean confidence and estimate the between-subject residual variance $\sigma_E^2$ after removing question-sampling noise. Intervals come from the $Q$-profile method. Then $\sigma_{\mathrm{eff}}=\sigma_E/\lambda$ as in Corollary~\ref{cor:dep}. In simulations with known truth the $95\%$ intervals covered it in $95$ to $97\%$ of runs.
+
+\paragraph{Decision rule.} With a cap of $\alpha$ on wrongful slashing, the stake per unit of gain must be at least
+\[
+\frac s\beta\ \ge\ \max\Bigl\{\frac1{1-\alpha},\ \frac{\sigma_{\mathrm{eff}}}{\phi(\Phi^{-1}(1-\alpha))}\Bigr\}
+\]
+for Gaussian errors. The second term is the floor at work. At $\alpha=1\%$ it exceeds the first only when $\sigma_{\mathrm{eff}}>0.027$. At $\alpha=5\%$ it needs $\sigma_{\mathrm{eff}}>0.109$.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=.92\linewidth]{sigma_by_model.png}
+\caption{Shared miscalibration is small but above noise, and it does not fall as accuracy rises. Points are estimates after recalibration, one contract per MMLU subject, with $95\%$ $Q$-profile intervals. The model run here used no prompt examples; the others used five, so the two groups are not directly comparable.}
+\end{figure}
+
+\paragraph{Results.} For the model we ran, $\sigma_{\mathrm{eff}}=0.057$ (interval $0.044$ to $0.075$). At a $1\%$ cap this asks for $2.1$ times the gain as stake (interval $1.7$ to $2.8$) instead of $1.01$. For the eight logged models $\sigma_{\mathrm{eff}}$ lies between $0.026$ and $0.042$, and the required stake between $1.01$ and $1.56$ times the gain. Across all nine models the estimate exceeds $0.027$ in eight, and the whole interval does in six. At a $5\%$ cap the floor never binds. Accuracy ranges from $38\%$ to $78\%$ and shows no association with $\sigma_{\mathrm{eff}}$ (Spearman $-0.05$, $p=0.90$, nine models).
+
+\paragraph{Reading.} The effect exists and is modest on this benchmark. Audit noise equals the shared error at about $50$ to $180$ audits per contract, so below that range more audits help more than better calibration. Three things limit the measurement. MMLU subjects are only a proxy for real contracts. Answer probability is not the same as a stated confidence. The residuals are right-skewed for several models, including ours, and with 57 contracts a $1\%$ tail cannot be observed, so the Gaussian formula may understate the floor.
+
+
+\section{What is and is not new}
+The tools are standard: Neyman--Pearson testing, shifts of a location family, and differential inequalities. Linking many decisions to relax incentive constraints goes back to Jackson and Sonnenschein~\cite{js}, whose costs vanish as the number of linked problems grows. They assume independent problems, known type distributions and agents who know their own types. Here the shared error breaks the first and third conditions, and the cost does not vanish. The closest recent work, Audited Pivot Scoring~\cite{apsm}, elicits an agent's \emph{belief} exactly by compensating a known, platform-controlled benefit. It has no cap on losses, treats rounds independently, and lists external benefits as future work. It does not ask what honesty costs an agent whose belief is wrong.
+
+\section{Limits of the results}
+\begin{itemize}[leftmargin=*]
+\item Corollary~\ref{cor:dep} covers overconfidence that is linear in confidence. If the \emph{spread} of the error changes with $p$, the floor varies with $p$ and the argument must be redone.
+\item The penalty is a transfer. The honest slash rate matters if stakes are burned, if agents are risk averse, or if a wrong slash carries an outside cost. If it is money, a risk-neutral agent can be repaid up front and the floor costs nothing. The results matter most when the punishment is a ban or suspension, which destroys value that no payment restores.
+\item The auditor must know $h$ or learn it. Section~\ref{sec:learn} shows that learning with a guarantee takes a few hundred honest contracts before it pays off, and longer or not at all with heavy tails.
+\item The lower bound counts the honest slash rate only. It does not weigh audit cost against it.
+\end{itemize}
+
+\begin{thebibliography}{9}
+\bibitem{js} M.~O. Jackson and H.~F. Sonnenschein. Overcoming incentive constraints by linking decisions. \emph{Econometrica}, 2007. \href{https://doi.org/10.1111/j.1468-0262.2007.00737.x}{doi:10.1111/j.1468-0262.2007.00737.x}.
+\bibitem{apsm} J. Zhou, Z. Zhang, X. Xu and J. Wu. Strategic calibration in LLM multi-agent systems: Audited pivot scoring for truthful elicitation. arXiv:2610.33728, 2026.
+\bibitem{mmlu} D. Hendrycks et al. Measuring massive multitask language understanding. arXiv:2009.03300, 2020.
+\end{thebibliography}
+\end{document}
