@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "calibration-floor"
+version = "0.1.0"
+description = "Contracts that keep AI agents honest about their confidence, and the cost that never goes away"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Suvinava Basak" }]
+dependencies = ["numpy>=1.26", "scipy>=1.11", "pandas>=2.1"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+figures = ["matplotlib>=3.8"]
+models = ["torch", "transformers", "pyarrow"]
+
+[tool.setuptools]
+packages = ["calibration_floor"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

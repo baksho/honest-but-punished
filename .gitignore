@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/
+build/
+dist/
+*.egg-info/
+.DS_Store
+# LaTeX
+*.aux
+*.log
+*.out
+*.synctex.gz
+# local model weights and raw datasets
+*.safetensors
+*.parquet
